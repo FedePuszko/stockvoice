@@ -7,11 +7,13 @@ Registrar un movimiento en menos de 5 segundos: "Agregar 2 paquetes de fideos", 
 
 ## Qué hace hoy
 
-- Interpreta comandos de texto en español: agregar o sacar stock.
-- Crea el producto automáticamente si no existe.
+- Interpreta comandos en español, escritos o dictados por voz: agregar o sacar stock.
+- Crea el producto automáticamente si no existe, y reconoce singular y plural ("fideo" y "fideos" son el mismo producto).
 - No permite stock negativo.
-- Guarda cada movimiento en un historial (con la frase original).
-- Funciona 100% offline (SQLite local).
+- Botón **Deshacer** tras cada movimiento: agrega un movimiento de corrección, sin borrar nada del historial.
+- Pantalla de **historial** con fecha, tipo, cantidad con signo y la frase original.
+- **Respaldo**: exporta todo a un archivo JSON (se guarda donde elijas, por ejemplo Google Drive) e importa para restaurar.
+- Funciona sin conexión (SQLite local, sin backend ni nube).
 
 ## Ejemplos
 
@@ -23,21 +25,23 @@ Registrar un movimiento en menos de 5 segundos: "Agregar 2 paquetes de fideos", 
 
 ## Stack
 
-Flutter · Dart · SQLite (Drift) · Riverpod · go_router · speech_to_text (Fase 3)
+Flutter · Dart · SQLite (Drift) · Riverpod · go_router · speech_to_text · share_plus · file_selector
 
 ## Estructura
 
 ```
 lib/
-  app/                  providers y configuración general
+  app/                  providers y rutas
   core/
     database/           tablas y base SQLite (Drift)
-    utils/              normalización de nombres
+    utils/              normalización de nombres y formato
   features/
-    command/            intérprete de frases y servicio de comandos
-    movements/          repositorio de inventario y movimientos
-    products/
-test/                   pruebas del normalizador, intérprete y repositorio
+    command/            intérprete de frases, servicio de comandos y voz
+    movements/          inventario, deshacer e historial
+    products/           pantalla principal
+    backup/             exportar e importar respaldo
+test/                   pruebas del normalizador, intérprete, inventario,
+                        historial y respaldo
 ```
 
 ## Cómo ejecutarlo
@@ -49,16 +53,20 @@ flutter run
 flutter test
 ```
 
+Para usar la voz en Android, la app pide permiso de micrófono la primera vez.
+
 ## Roadmap
 
 - [x] Fase 1 (parcial): productos en SQLite, alta automática, lista de inventario
 - [ ] Fase 1: editar y eliminar productos
-- [x] Fase 2 (parcial): movimientos guardados en historial
-- [ ] Fase 2: pantalla de historial y deshacer
-- [x] Fase 3 (parcial): intérprete de comandos
-- [ ] Fase 3: reconocimiento de voz
+- [x] Fase 2: movimientos, historial y deshacer
+- [x] Fase 3: intérprete de comandos y reconocimiento de voz
+- [x] Respaldo: exportar e importar
+- [ ] Lugares o categorías (despensa, cocina, baño…)
 - [ ] Fase 4: búsqueda, alertas de stock bajo, mejoras de UX
-- [ ] Fase 5: dashboard, estadísticas, categorías
+- [ ] Fase 5: dashboard y estadísticas
+- [ ] Versión release firmada para uso diario
+- [ ] iOS
 
 ## Fuera del MVP
 
