@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/providers.dart';
 import '../../../core/utils/format.dart';
+import '../../command/voice_input.dart';
 
 /// Mensaje de la última acción, que se muestra sobre la barra de texto.
 class _Feedback {
@@ -25,12 +26,15 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   final _controller = TextEditingController();
+  final _voice = VoiceInput();
   _Feedback? _feedback;
   Timer? _timer;
+  bool _listening = false;
 
   @override
   void dispose() {
     _timer?.cancel();
+    unawaited(_voice.stop());
     _controller.dispose();
     super.dispose();
   }
@@ -50,7 +54,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final text = _controller.text.trim();
     if (text.isEmpty) return;
     try {
-      final r = await ref.read(commandServiceProvider).run(text);
+      final r = await ref.read(commandServiceProvider).run(
+        text,
+        source: _listening ? 'voice' : 'text',
+      );
       _controller.clear();
       _setFeedback(_Feedback(
         r.productCreated
@@ -72,6 +79,48 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ));
     } on Exception catch (e) {
       _setFeedback(_Feedback(e.toString(), isError: true));
+    }
+  }
+
+  String _voiceError(String msg) {
+    if (msg.contains('no_match') || msg.contains('speech_timeout')) {
+      return 'No te escuché. Probá de nuevo.';
+    }
+    return 'Error de voz: $msg';
+  }
+
+  Future<void> _toggleVoice() async {
+    if (_listening) {
+      await _voice.stop();
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    final ok = await _voice.start(
+      onText: (text) {
+        if (mounted) setState(() => _controller.text = text);
+      },
+      onFinal: (text) {
+        if (!mounted || text.trim().isEmpty) return;
+        _controller.text = text;
+        _submit();
+      },
+      onStopped: () {
+        if (mounted) setState(() => _listening = false);
+      },
+      onError: (msg) {
+        if (!mounted) return;
+        setState(() => _listening = false);
+        _setFeedback(_Feedback(_voiceError(msg), isError: true));
+      },
+    );
+    if (!mounted) return;
+    if (ok) {
+      setState(() => _listening = true);
+    } else {
+      _setFeedback(const _Feedback(
+        'No se pudo activar el micrófono. Revisá el permiso de la app.',
+        isError: true,
+      ));
     }
   }
 
@@ -151,13 +200,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       controller: _controller,
                       textInputAction: TextInputAction.send,
                       onSubmitted: (_) => _submit(),
-                      decoration: const InputDecoration(
-                        hintText: 'Ej: agregar 2 paquetes de fideos',
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        hintText: _listening
+                            ? 'Escuchando…'
+                            : 'Ej: agregar 2 paquetes de fideos',
+                        border: const OutlineInputBorder(),
                       ),
                     ),
                   ),
                   const SizedBox(width: 8),
+                  IconButton.filledTonal(
+                    onPressed: _toggleVoice,
+                    tooltip: _listening ? 'Detener' : 'Hablar',
+                    icon: Icon(_listening ? Icons.stop : Icons.mic),
+                  ),
+                  const SizedBox(width: 4),
                   IconButton.filled(
                     onPressed: _submit,
                     icon: const Icon(Icons.send),
