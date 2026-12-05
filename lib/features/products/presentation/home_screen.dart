@@ -158,6 +158,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             tooltip: 'Historial',
             onPressed: () => context.push('/history'),
           ),
+          IconButton(
+            icon: const Icon(Icons.backup_outlined),
+            tooltip: 'Respaldo',
+            onPressed: () => context.push('/backup'),
+          ),
         ],
       ),
       body: Column(

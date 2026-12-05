@@ -41,6 +41,8 @@ dependencies:
   drift_flutter: ^0.3.1
   uuid: ^4.6.0
   speech_to_text: ^7.5.0
+  share_plus: ^13.3.1
+  file_selector: ^1.1.0
 
 dev_dependencies:
   flutter_test:

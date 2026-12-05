@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/database/app_database.dart';
+import '../features/backup/data/backup_repository.dart';
 import '../features/command/command_service.dart';
 import '../features/movements/data/history_repository.dart';
 import '../features/movements/data/inventory_repository.dart';
@@ -17,6 +18,10 @@ final inventoryRepositoryProvider = Provider<InventoryRepository>(
 
 final historyRepositoryProvider = Provider<HistoryRepository>(
       (ref) => HistoryRepository(ref.watch(databaseProvider)),
+);
+
+final backupRepositoryProvider = Provider<BackupRepository>(
+      (ref) => BackupRepository(ref.watch(databaseProvider)),
 );
 
 final commandServiceProvider = Provider<CommandService>(

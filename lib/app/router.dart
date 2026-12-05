@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 
+import '../features/backup/presentation/backup_screen.dart';
 import '../features/movements/presentation/history_screen.dart';
 import '../features/products/presentation/home_screen.dart';
 
@@ -12,6 +13,10 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/history',
       builder: (context, state) => const HistoryScreen(),
+    ),
+    GoRoute(
+      path: '/backup',
+      builder: (context, state) => const BackupScreen(),
     ),
   ],
 );
