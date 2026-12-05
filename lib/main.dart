@@ -1,7 +1,8 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'app/providers.dart';
+import 'features/movements/data/inventory_repository.dart';
 
 void main() {
   runApp(const ProviderScope(child: StockVoiceApp()));
@@ -20,7 +21,8 @@ class StockVoiceApp extends StatelessWidget {
   }
 }
 
-String _fmt(double v) => v == v.roundToDouble() ? v.toInt().toString() : v.toString();
+String _fmt(double v) =>
+    v == v.roundToDouble() ? v.toInt().toString() : v.toString();
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -38,24 +40,48 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     super.dispose();
   }
 
+  void _showMessage(ScaffoldMessengerState messenger, String text) {
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(text)));
+  }
+
   Future<void> _submit() async {
     final text = _controller.text.trim();
     if (text.isEmpty) return;
     final messenger = ScaffoldMessenger.of(context);
+    final repo = ref.read(inventoryRepositoryProvider);
     try {
       final r = await ref.read(commandServiceProvider).run(text);
       _controller.clear();
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(
+          duration: const Duration(seconds: 6),
           content: Text(r.productCreated
               ? 'Creado: ${r.productName} (${_fmt(r.stockAfter)})'
               : '${r.productName}: ${_fmt(r.stockAfter)}'),
+          action: SnackBarAction(
+            label: 'Deshacer',
+            onPressed: () => _undo(messenger, repo, r.movementId),
+          ),
         ));
     } on Exception catch (e) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(e.toString())));
+      _showMessage(messenger, e.toString());
+    }
+  }
+
+  Future<void> _undo(
+      ScaffoldMessengerState messenger,
+      InventoryRepository repo,
+      String movementId,
+      ) async {
+    try {
+      final r = await repo.undoMovement(movementId);
+      _showMessage(
+          messenger, 'Deshecho. ${r.productName}: ${_fmt(r.stockAfter)}');
+    } on Exception catch (e) {
+      _showMessage(messenger, e.toString());
     }
   }
 

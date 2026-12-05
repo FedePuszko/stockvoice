@@ -143,4 +143,56 @@ class InventoryRepository {
       );
     });
   }
+
+  /// Revierte un movimiento agregando uno de corrección (tipo ADJUST, con
+  /// cantidad con signo). Si deshace la creación de un producto, lo oculta.
+  Future<MovementResult> undoMovement(String movementId) {
+    return _db.transaction(() async {
+      final mov = await (_db.select(_db.movements)
+        ..where((m) => m.id.equals(movementId)))
+          .getSingle();
+      final product = await (_db.select(_db.products)
+        ..where((p) => p.id.equals(mov.productId)))
+          .getSingle();
+
+      final delta =
+      mov.type == MovementType.remove.code ? mov.quantity : -mov.quantity;
+      final newStock = product.stock + delta;
+      if (newStock < 0) {
+        throw InsufficientStockException(
+            product.name, product.stock, mov.quantity);
+      }
+
+      final now = DateTime.now();
+      final hide = mov.type == MovementType.create.code && newStock == 0;
+
+      await (_db.update(_db.products)..where((p) => p.id.equals(product.id)))
+          .write(ProductsCompanion(
+        stock: Value(newStock),
+        updatedAt: Value(now),
+        deletedAt: hide ? Value(now) : const Value.absent(),
+      ));
+
+      final undoId = _uuid.v4();
+      await _db.into(_db.movements).insert(MovementsCompanion.insert(
+        id: undoId,
+        productId: product.id,
+        type: MovementType.adjust.code,
+        quantity: delta,
+        stockAfter: newStock,
+        source: 'undo',
+        createdAt: now,
+        rawText: Value(mov.rawText == null
+            ? 'Deshacer'
+            : 'Deshacer: ${mov.rawText}'),
+      ));
+
+      return MovementResult(
+        movementId: undoId,
+        productName: product.name,
+        stockAfter: newStock,
+        productCreated: false,
+      );
+    });
+  }
 }
