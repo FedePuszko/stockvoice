@@ -7,14 +7,19 @@ class ParsedCommand {
     required this.action,
     required this.quantity,
     required this.productName,
+    this.placeName,
   });
 
   final CommandAction action;
   final double quantity;
   final String productName;
 
+  /// Lugar dicho en la frase ("a la despensa"), solo si es uno conocido.
+  final String? placeName;
+
   @override
-  String toString() => 'ParsedCommand($action, $quantity, "$productName")';
+  String toString() =>
+      'ParsedCommand($action, $quantity, "$productName", place: $placeName)';
 }
 
 class CommandParseException implements Exception {
@@ -60,8 +65,28 @@ double? _parseQuantity(String folded) {
   return _numberWords[folded];
 }
 
-/// Interpreta frases como "Agregar 2 paquetes de fideos".
-ParsedCommand parseCommand(String input) {
+/// Cuántas palabras ocupa la preposición de lugar que empieza en [i]:
+/// "a la" / "en el" / "de las" (2), "al" / "del" / "en" (1), o 0 si no hay.
+int _placeMarkerLength(List<String> tokens, int i) {
+  final a = _fold(tokens[i]);
+  final b = i + 1 < tokens.length ? _fold(tokens[i + 1]) : null;
+  if ((a == 'a' || a == 'en' || a == 'de') &&
+      (b == 'la' || b == 'el' || b == 'las' || b == 'los')) {
+    return 2;
+  }
+  if (a == 'al' || a == 'del' || a == 'en') return 1;
+  return 0;
+}
+
+/// Interpreta frases como "Agregar 2 paquetes de fideos a la despensa".
+///
+/// [knownPlaces] son los nombres de lugares que existen. El lugar solo se
+/// reconoce si lo que sigue a la preposición es exactamente uno de ellos;
+/// si no, todo el texto queda como nombre del producto.
+ParsedCommand parseCommand(
+    String input, {
+      Iterable<String> knownPlaces = const [],
+    }) {
   final tokens = input
       .trim()
       .split(RegExp(r'\s+'))
@@ -105,7 +130,32 @@ ParsedCommand parseCommand(String input) {
     throw CommandParseException('La cantidad debe ser mayor a 0');
   }
 
-  final name = rest.join(' ');
+  // Busca "a la despensa", "en el baño de arriba", etc. al final de la frase.
+  // Se prueba desde la preposición más temprana, así gana el lugar más largo.
+  String? placeName;
+  var nameTokens = rest;
+  final known = {for (final p in knownPlaces) normalizeName(p): p};
+  if (known.isNotEmpty) {
+    for (var i = 1; i < rest.length; i++) {
+      final markerLength = _placeMarkerLength(rest, i);
+      if (markerLength == 0) continue;
+      final suffix = rest.sublist(i + markerLength);
+      if (suffix.isEmpty) continue;
+      final match = known[normalizeName(suffix.join(' '))];
+      if (match != null) {
+        placeName = match;
+        nameTokens = rest.sublist(0, i);
+        break;
+      }
+    }
+  }
+
+  final name = nameTokens.join(' ');
   final display = name[0].toUpperCase() + name.substring(1);
-  return ParsedCommand(action: action, quantity: quantity, productName: display);
+  return ParsedCommand(
+    action: action,
+    quantity: quantity,
+    productName: display,
+    placeName: placeName,
+  );
 }

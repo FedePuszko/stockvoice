@@ -27,4 +27,52 @@ void main() {
       expect(() => parseCommand(bad), throwsA(isA<CommandParseException>()));
     });
   }
+
+  group('con lugares', () {
+    const places = ['Despensa', 'Cocina', 'Baño de arriba', 'Freezer'];
+
+    test('"a la despensa" separa el lugar del producto', () {
+      final c = parseCommand(
+        'Agregar 2 paquetes de fideos a la despensa',
+        knownPlaces: places,
+      );
+      expect(c.productName, 'Fideos');
+      expect(c.quantity, 2);
+      expect(c.placeName, 'Despensa');
+    });
+
+    test('lugar de varias palabras: "en el baño de arriba"', () {
+      final c = parseCommand(
+        'agregar un jabón en el baño de arriba',
+        knownPlaces: places,
+      );
+      expect(c.productName, 'Jabón');
+      expect(c.placeName, 'Baño de arriba');
+    });
+
+    test('al sacar también se reconoce: "de la cocina"', () {
+      final c = parseCommand(
+        'sacar aceite de la cocina',
+        knownPlaces: places,
+      );
+      expect(c.action, CommandAction.remove);
+      expect(c.productName, 'Aceite');
+      expect(c.placeName, 'Cocina');
+    });
+
+    test('"al freezer" (masculino)', () {
+      final c = parseCommand('agregar 3 hielos al freezer', knownPlaces: places);
+      expect(c.productName, 'Hielos');
+      expect(c.placeName, 'Freezer');
+    });
+
+    test('si el lugar no existe, todo queda como nombre del producto', () {
+      final c = parseCommand(
+        'agregar papas a la crema',
+        knownPlaces: places,
+      );
+      expect(c.productName, 'Papas a la crema');
+      expect(c.placeName, isNull);
+    });
+  });
 }

@@ -21,6 +21,11 @@ class ProductNotFoundException implements Exception {
   String toString() => 'No existe el producto "$name"';
 }
 
+class ProductNameTakenException implements Exception {
+  @override
+  String toString() => 'Ya existe un producto con ese nombre';
+}
+
 class InsufficientStockException implements Exception {
   InsufficientStockException(this.productName, this.available, this.requested);
   final String productName;
@@ -60,12 +65,16 @@ class InventoryRepository {
 
   /// Suma ([MovementType.add]) o resta ([MovementType.remove]) stock.
   /// Si el producto no existe y se agrega, lo crea. Todo en una transacción.
+  ///
+  /// [categoryId] (el lugar) solo se aplica al agregar: el producto nuevo
+  /// queda en ese lugar, y uno existente se mueve a él. Al sacar se ignora.
   Future<MovementResult> applyMovement({
     required String name,
     required double quantity,
     required MovementType type,
     String source = 'manual',
     String? rawText,
+    String? categoryId,
   }) {
     if (quantity <= 0) {
       throw ArgumentError.value(quantity, 'quantity', 'debe ser mayor a 0');
@@ -77,6 +86,7 @@ class InventoryRepository {
     return _db.transaction(() async {
       final key = normalizeName(name);
       final now = DateTime.now();
+      final placeToSet = type == MovementType.add ? categoryId : null;
 
       Product? product = await (_db.select(_db.products)
         ..where((p) => p.nameNormalized.equals(key)))
@@ -95,6 +105,7 @@ class InventoryRepository {
             nameNormalized: key,
             createdAt: now,
             updatedAt: now,
+            categoryId: Value(placeToSet),
           ));
         } else {
           // Reactivar un producto borrado, empezando de cero.
@@ -121,6 +132,8 @@ class InventoryRepository {
           .write(ProductsCompanion(
         stock: Value(newStock),
         updatedAt: Value(now),
+        categoryId:
+        placeToSet != null ? Value(placeToSet) : const Value.absent(),
       ));
 
       final movementId = _uuid.v4();
@@ -193,6 +206,64 @@ class InventoryRepository {
         stockAfter: newStock,
         productCreated: false,
       );
+    });
+  }
+
+  /// Cambia el nombre de un producto. Si ya existe OTRO producto con ese
+  /// nombre (sin importar mayúsculas ni tildes), lanza
+  /// [ProductNameTakenException].
+  Future<void> renameProduct(String productId, String name) {
+    final clean = name.trim();
+    if (clean.isEmpty) {
+      throw ArgumentError.value(name, 'name', 'no puede estar vacío');
+    }
+
+    return _db.transaction(() async {
+      final key = normalizeName(clean);
+
+      final clash = await (_db.select(_db.products)
+        ..where((p) =>
+        p.nameNormalized.equals(key) & p.id.equals(productId).not()))
+          .getSingleOrNull();
+      if (clash != null) throw ProductNameTakenException();
+
+      await (_db.update(_db.products)..where((p) => p.id.equals(productId)))
+          .write(ProductsCompanion(
+        name: Value(clean),
+        nameNormalized: Value(key),
+        updatedAt: Value(DateTime.now()),
+      ));
+    });
+  }
+
+  /// Borra un producto (lo oculta; su historial se conserva). Si tenía stock,
+  /// deja un ajuste a 0 en el historial para que las cuentas cierren.
+  Future<void> deleteProduct(String productId) {
+    return _db.transaction(() async {
+      final product = await (_db.select(_db.products)
+        ..where((p) => p.id.equals(productId)))
+          .getSingle();
+      final now = DateTime.now();
+
+      if (product.stock != 0) {
+        await _db.into(_db.movements).insert(MovementsCompanion.insert(
+          id: _uuid.v4(),
+          productId: product.id,
+          type: MovementType.adjust.code,
+          quantity: -product.stock,
+          stockAfter: 0,
+          source: 'manual',
+          createdAt: now,
+          rawText: const Value('Producto borrado'),
+        ));
+      }
+
+      await (_db.update(_db.products)..where((p) => p.id.equals(productId)))
+          .write(ProductsCompanion(
+        stock: const Value(0),
+        deletedAt: Value(now),
+        updatedAt: Value(now),
+      ));
     });
   }
 }
