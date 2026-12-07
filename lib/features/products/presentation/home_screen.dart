@@ -402,56 +402,74 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  /// Debajo del nombre: el lugar y, si corresponde, el aviso "Por reponer".
-  Widget? _buildSubtitle(
+  /// Contenido de la lista según los datos y el filtro activo.
+  Widget _buildProductList(
       BuildContext context,
-      String? place,
-      Product p,
-      bool low,
+      List<Product> all,
+      String? active,
+      Map<String, String> placeNames,
       ) {
-    if (place == null && !low) return null;
     final scheme = Theme.of(context).colorScheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (place != null) Text(place),
-        if (low)
-          Text(
-            'Por reponer · mínimo ${formatQuantity(p.minStock!)}',
-            style: TextStyle(color: scheme.error),
-          ),
-      ],
-    );
-  }
 
-  /// Los botones − [stock] + de cada fila (el stock va en rojo si es bajo).
-  Widget _buildStockControls(BuildContext context, Product p, bool low) {
-    final scheme = Theme.of(context).colorScheme;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
+    if (all.isEmpty) {
+      return const _EmptyState(
+        icon: Icons.inventory_2_outlined,
+        title: 'Inventario vacío',
+        subtitle: 'Escribí o decí, por ejemplo:\n"Agregar 2 paquetes de fideos"',
+      );
+    }
+
+    final items = _applyFilter(all, active);
+    if (items.isEmpty) {
+      return active == _low
+          ? const _EmptyState(
+        icon: Icons.check_circle_outline,
+        title: 'Todo en orden',
+        subtitle: 'No hay productos por reponer.',
+      )
+          : const _EmptyState(
+        icon: Icons.inbox_outlined,
+        title: 'Sin productos',
+        subtitle: 'No hay productos en este lugar.',
+      );
+    }
+
+    final countLabel =
+    items.length == 1 ? '1 producto' : '${items.length} productos';
+
+    return Column(
       children: [
-        IconButton(
-          visualDensity: VisualDensity.compact,
-          icon: const Icon(Icons.remove_circle_outline),
-          tooltip: 'Sacar 1',
-          onPressed:
-          p.stock > 0 ? () => _quickMove(p, MovementType.remove) : null,
-        ),
-        Container(
-          constraints: const BoxConstraints(minWidth: 32),
-          alignment: Alignment.center,
-          child: Text(
-            formatQuantity(p.stock),
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              color: low ? scheme.error : null,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              countLabel,
+              style: Theme.of(context)
+                  .textTheme
+                  .labelLarge
+                  ?.copyWith(color: scheme.onSurfaceVariant),
             ),
           ),
         ),
-        IconButton(
-          visualDensity: VisualDensity.compact,
-          icon: const Icon(Icons.add_circle_outline),
-          tooltip: 'Agregar 1',
-          onPressed: () => _quickMove(p, MovementType.add),
+        Expanded(
+          child: ListView.builder(
+            padding: const EdgeInsets.only(bottom: 8),
+            itemCount: items.length,
+            itemBuilder: (context, i) {
+              final p = items[i];
+              return _ProductCard(
+                product: p,
+                placeName: placeNames[p.categoryId],
+                low: isLowStock(p),
+                onTap: () => _showProductActions(p),
+                onRemove: p.stock > 0
+                    ? () => _quickMove(p, MovementType.remove)
+                    : null,
+                onAdd: () => _quickMove(p, MovementType.add),
+              );
+            },
+          ),
         ),
       ],
     );
@@ -462,9 +480,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final textColor =
     f.isError ? scheme.onErrorContainer : scheme.onSecondaryContainer;
     return Container(
-      width: double.infinity,
-      color: f.isError ? scheme.errorContainer : scheme.secondaryContainer,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      margin: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+      padding: const EdgeInsets.only(left: 16, right: 4, top: 4, bottom: 4),
+      decoration: BoxDecoration(
+        color: f.isError ? scheme.errorContainer : scheme.secondaryContainer,
+        borderRadius: BorderRadius.circular(12),
+      ),
       child: Row(
         children: [
           Expanded(child: Text(f.text, style: TextStyle(color: textColor))),
@@ -474,6 +495,59 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               child: const Text('Deshacer'),
             ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildInputBar(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+        child: Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _controller,
+                textInputAction: TextInputAction.send,
+                onSubmitted: (_) => _submit(),
+                decoration: InputDecoration(
+                  hintText: _listening
+                      ? 'Escuchando…'
+                      : 'Ej: agregar 2 paquetes de fideos',
+                  filled: true,
+                  fillColor: scheme.surfaceContainerHighest,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 14,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(28),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            IconButton.filledTonal(
+              onPressed: _toggleVoice,
+              tooltip: _listening ? 'Detener' : 'Hablar',
+              style: _listening
+                  ? IconButton.styleFrom(
+                backgroundColor: scheme.error,
+                foregroundColor: scheme.onError,
+              )
+                  : null,
+              icon: Icon(_listening ? Icons.stop : Icons.mic),
+            ),
+            const SizedBox(width: 4),
+            IconButton.filled(
+              onPressed: _submit,
+              tooltip: 'Enviar',
+              icon: const Icon(Icons.send),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -524,80 +598,196 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             _buildFilters(categories, active, hasMin ? lowCount : null),
           Expanded(
             child: products.when(
-              data: (all) {
-                if (all.isEmpty) {
-                  return const Center(
-                    child: Text(
-                      'Inventario vacío.\nProbá: "Agregar 2 paquetes de fideos"',
-                      textAlign: TextAlign.center,
-                    ),
-                  );
-                }
-                final items = _applyFilter(all, active);
-                if (items.isEmpty) {
-                  return Center(
-                    child: Text(
-                      active == _low
-                          ? 'No hay productos por reponer.'
-                          : 'No hay productos en este lugar.',
-                    ),
-                  );
-                }
-                return ListView.separated(
-                  itemCount: items.length,
-                  separatorBuilder: (_, _) => const Divider(height: 1),
-                  itemBuilder: (context, i) {
-                    final p = items[i];
-                    final place = placeNames[p.categoryId];
-                    final low = isLowStock(p);
-                    return ListTile(
-                      title: Text(p.name),
-                      subtitle: _buildSubtitle(context, place, p, low),
-                      onTap: () => _showProductActions(p),
-                      trailing: _buildStockControls(context, p, low),
-                    );
-                  },
-                );
-              },
+              data: (all) => _buildProductList(context, all, active, placeNames),
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (e, _) => Center(child: Text('Error: $e')),
             ),
           ),
           if (feedback != null) _buildFeedback(context, feedback),
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _controller,
-                      textInputAction: TextInputAction.send,
-                      onSubmitted: (_) => _submit(),
-                      decoration: InputDecoration(
-                        hintText: _listening
-                            ? 'Escuchando…'
-                            : 'Ej: agregar 2 paquetes de fideos',
-                        border: const OutlineInputBorder(),
-                      ),
+          _buildInputBar(context),
+        ],
+      ),
+    );
+  }
+}
+
+/// Tarjeta de un producto: nombre, etiquetas y controles de stock.
+class _ProductCard extends StatelessWidget {
+  const _ProductCard({
+    required this.product,
+    required this.placeName,
+    required this.low,
+    required this.onTap,
+    required this.onRemove,
+    required this.onAdd,
+  });
+  final Product product;
+  final String? placeName;
+  final bool low;
+  final VoidCallback onTap;
+  final VoidCallback? onRemove;
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      product.name,
+                      style: theme.textTheme.titleMedium,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton.filledTonal(
-                    onPressed: _toggleVoice,
-                    tooltip: _listening ? 'Detener' : 'Hablar',
-                    icon: Icon(_listening ? Icons.stop : Icons.mic),
-                  ),
-                  const SizedBox(width: 4),
-                  IconButton.filled(
-                    onPressed: _submit,
-                    icon: const Icon(Icons.send),
-                  ),
-                ],
+                    if (placeName != null || low) ...[
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: [
+                          if (placeName != null)
+                            _Tag(
+                              icon: Icons.place_outlined,
+                              text: placeName!,
+                              background: scheme.secondaryContainer,
+                              foreground: scheme.onSecondaryContainer,
+                            ),
+                          if (low)
+                            _Tag(
+                              icon: Icons.notifications_active_outlined,
+                              text: 'Por reponer · mín. '
+                                  '${formatQuantity(product.minStock!)}',
+                              background: scheme.errorContainer,
+                              foreground: scheme.onErrorContainer,
+                            ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
               ),
+              const SizedBox(width: 8),
+              IconButton.filledTonal(
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(Icons.remove),
+                tooltip: 'Sacar 1',
+                onPressed: onRemove,
+              ),
+              Container(
+                constraints: const BoxConstraints(minWidth: 44),
+                alignment: Alignment.center,
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Text(
+                  formatQuantity(product.stock),
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: low ? scheme.error : null,
+                  ),
+                ),
+              ),
+              IconButton.filledTonal(
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(Icons.add),
+                tooltip: 'Agregar 1',
+                onPressed: onAdd,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Etiqueta chica con ícono (lugar, "Por reponer").
+class _Tag extends StatelessWidget {
+  const _Tag({
+    required this.icon,
+    required this.text,
+    required this.background,
+    required this.foreground,
+  });
+
+  final IconData icon;
+  final String text;
+  final Color background;
+  final Color foreground;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: foreground),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              text,
+              style: Theme.of(context)
+                  .textTheme
+                  .labelSmall
+                  ?.copyWith(color: foreground),
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Pantalla vacía con ícono, título y explicación.
+class _EmptyState extends StatelessWidget {
+  const _EmptyState({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 64, color: scheme.outline),
+            const SizedBox(height: 16),
+            Text(title, style: theme.textTheme.titleMedium),
+            const SizedBox(height: 8),
+            Text(
+              subtitle,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium
+                  ?.copyWith(color: scheme.onSurfaceVariant),
+            ),
+          ],
+        ),
       ),
     );
   }
