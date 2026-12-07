@@ -9,12 +9,14 @@ Inventario personal por voz y texto, pensado para uso doméstico. Registrar un m
 - Interpreta comandos en español, escritos o dictados por voz: agregar o sacar stock.
 - Crea el producto automáticamente si no existe, y reconoce singular y plural ("fideo" y "fideos" son el mismo producto).
 - No permite stock negativo.
+- **Cantidades con decimales:** acepta `2,5`, `1.5`, "medio kilo", "dos y medio kilos" o "un kilo y medio". Se muestran con coma y el stock se redondea a 3 decimales, para que 0,1 + 0,2 dé exactamente 0,3.
 - **Lugares** (despensa, cocina, baño…): se crean y administran en su propia pantalla (crear, renombrar, borrar). Cada producto puede estar en un lugar.
-    - La pantalla principal tiene chips para filtrar por lugar (Todos, cada lugar, Sin lugar) y muestra el lugar de cada producto.
-    - Los comandos entienden el lugar al final de la frase: "agregar 2 fideos a la despensa", "agregar hielo al freezer", "agregar un jabón en el baño de arriba". Solo se reconoce si el lugar ya existe; si no, la frase queda como nombre del producto.
-    - Al agregar, el producto queda en ese lugar (o se mueve a él). Al sacar, el lugar no cambia.
-    - Borrar un lugar no borra sus productos: quedan "sin lugar".
-- **Gestión de productos:** al tocar un producto se puede cambiar su lugar, renombrarlo o borrarlo. Borrar conserva el historial, y agregar el mismo nombre después lo reactiva desde cero.
+  - La pantalla principal tiene chips para filtrar por lugar (Todos, cada lugar, Sin lugar) y muestra el lugar de cada producto.
+  - Los comandos entienden el lugar al final de la frase: "agregar 2 fideos a la despensa", "agregar hielo al freezer", "agregar un jabón en el baño de arriba". Solo se reconoce si el lugar ya existe; si no, la frase queda como nombre del producto.
+  - Al agregar, el producto queda en ese lugar (o se mueve a él). Al sacar, el lugar no cambia.
+  - Borrar un lugar no borra sus productos: quedan "sin lugar".
+- **Stock mínimo y alertas:** cada producto puede tener un mínimo. Cuando el stock llega a ese valor o baja de él, el producto se marca en rojo con "Por reponer", y un chip "Por reponer (n)" filtra solo esos productos.
+- **Gestión de productos:** al tocar un producto se puede cambiar su lugar, definir su stock mínimo, renombrarlo o borrarlo. Borrar conserva el historial, y agregar el mismo nombre después lo reactiva desde cero.
 - **Botones + y −** en cada producto para sumar o restar de a uno sin escribir ni hablar.
 - Botón **Deshacer** tras cada movimiento: agrega un movimiento de corrección, sin borrar nada del historial.
 - Pantalla de **historial** con fecha, tipo, cantidad con signo y la frase original.
@@ -28,6 +30,8 @@ Inventario personal por voz y texto, pensado para uso doméstico. Registrar un m
 | Agregar 2 paquetes de fideos | Fideos +2 |
 | Agregar un monitor Samsung | Monitor Samsung +1 |
 | Sacar dos pilas AA | Pilas AA -2 |
+| Agregar 1,5 de arroz | Arroz +1,5 |
+| Agregar un kilo y medio de harina | Harina +1,5 |
 | Agregar 2 paquetes de fideos a la despensa | Fideos +2, en el lugar Despensa |
 | Agregar leche en la cocina | Leche +1, en el lugar Cocina |
 | Sacar aceite de la cocina | Aceite -1 (el lugar no cambia) |
@@ -40,17 +44,17 @@ Flutter · Dart · SQLite (Drift) · Riverpod · go_router · speech_to_text · 
 
 ```
 lib/
-  app/                  providers y rutas
+  app/                  providers, rutas y tema
   core/
     database/           tablas y base SQLite (Drift), con migraciones
-    utils/              normalización de nombres y formato
+    utils/              normalización de nombres y formato de cantidades
   features/
     command/            intérprete de frases, servicio de comandos y voz
     movements/          inventario, deshacer e historial
-    products/           pantalla principal (lista, filtros, + y −)
+    products/           pantalla principal (lista, filtros, + y −) y regla de stock bajo
     categories/         lugares: repositorio y pantalla de administración
     backup/             exportar e importar respaldo
-test/                   pruebas del normalizador, intérprete, comandos,
+test/                   pruebas del normalizador, formato, intérprete, comandos,
                         inventario, productos, lugares, historial y respaldo
 ```
 
@@ -73,10 +77,12 @@ Para usar la voz en Android, la app pide permiso de micrófono la primera vez.
 - [x] Fase 3: intérprete de comandos y reconocimiento de voz
 - [x] Respaldo: exportar e importar
 - [x] Lugares o categorías (despensa, cocina, baño…)
-- [ ] Fase 4: stock mínimo y alertas de stock bajo
-- [ ] Fase 4: búsqueda y mejoras de UX
-- [ ] Fase 5: dashboard y estadísticas
+- [x] Fase 4: stock mínimo y alertas de stock bajo
+- [x] Decimales: formato con coma, redondeo y "y medio"
+- [ ] Mejora visual: tema claro y oscuro, ícono y nombre, pantallas
 - [ ] Versión release firmada para uso diario
+- [ ] Fase 4: búsqueda de productos
+- [ ] Fase 5: dashboard y estadísticas
 - [ ] iOS
 
 ## Fuera del MVP
