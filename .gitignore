@@ -46,3 +46,8 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Imágenes de prueba del ícono
+assets/icon/ideas/
+assets/icon/preview.png
+assets/icon/preview_small.png
