@@ -103,3 +103,7 @@ Para usar la voz en Android, la app pide permiso de micrófono la primera vez.
 ## Fuera del MVP
 
 Multiusuario, nube, compartir inventarios, IA avanzada, fotos, códigos de barras.
+
+## Licencia
+
+[MIT](LICENSE) © 2026 Fede Puszko
