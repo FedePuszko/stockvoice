@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/utils/format.dart';
+
 /// Resultado del diálogo: [value] null significa "quitar el mínimo".
 class MinStockResult {
   const MinStockResult(this.value);
@@ -32,11 +34,7 @@ class _MinStockDialogState extends State<MinStockDialog> {
     super.initState();
     final initial = widget.initial;
     _controller = TextEditingController(
-      text: initial == null
-          ? ''
-          : (initial == initial.roundToDouble()
-          ? initial.toInt().toString()
-          : initial.toString()),
+      text: initial == null ? '' : formatQuantity(initial),
     );
   }
 

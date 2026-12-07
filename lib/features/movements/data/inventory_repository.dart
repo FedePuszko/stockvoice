@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/utils/format.dart';
 import '../../../core/utils/normalize_name.dart';
 
 enum MovementType {
@@ -33,7 +34,8 @@ class InsufficientStockException implements Exception {
   final double requested;
   @override
   String toString() =>
-      'Stock insuficiente de $productName: hay $available, pediste $requested';
+      'Stock insuficiente de $productName: hay ${formatQuantity(available)}, '
+          'pediste ${formatQuantity(requested)}';
 }
 
 class MovementResult {
@@ -123,7 +125,7 @@ class InventoryRepository {
       }
 
       final delta = type == MovementType.remove ? -quantity : quantity;
-      final newStock = product.stock + delta;
+      final newStock = roundQuantity(product.stock + delta);
       if (newStock < 0) {
         throw InsufficientStockException(product.name, product.stock, quantity);
       }
@@ -170,7 +172,7 @@ class InventoryRepository {
 
       final delta =
       mov.type == MovementType.remove.code ? mov.quantity : -mov.quantity;
-      final newStock = product.stock + delta;
+      final newStock = roundQuantity(product.stock + delta);
       if (newStock < 0) {
         throw InsufficientStockException(
             product.name, product.stock, mov.quantity);

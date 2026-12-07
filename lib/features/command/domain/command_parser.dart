@@ -70,6 +70,13 @@ bool _isDe(String token) {
   return folded == 'de' || folded == 'del';
 }
 
+/// ¿Empieza con "y medio" o "y media"? ("dos y medio", "un kilo y medio")
+bool _startsWithAndHalf(List<String> tokens) {
+  if (tokens.length < 2) return false;
+  final second = _fold(tokens[1]);
+  return _fold(tokens[0]) == 'y' && (second == 'medio' || second == 'media');
+}
+
 /// Cuántas palabras ocupa la preposición de lugar que empieza en [i]:
 /// "a la" / "en el" / "de las" (2), "al" / "del" / "en" (1), o 0 si no hay.
 int _placeMarkerLength(List<String> tokens, int i) {
@@ -113,18 +120,34 @@ ParsedCommand parseCommand(
 
   var rest = tokens.sublist(1);
   var quantity = 1.0;
+  var hasQuantity = false;
+  var halfAdded = false;
 
   if (rest.isNotEmpty) {
     final q = _parseQuantity(_fold(rest.first));
     if (q != null) {
       quantity = q;
+      hasQuantity = true;
       rest = rest.sublist(1);
     }
+  }
+
+  // "dos y medio kilos de harina"
+  if (hasQuantity && _startsWithAndHalf(rest)) {
+    quantity += 0.5;
+    halfAdded = true;
+    rest = rest.sublist(2);
   }
 
   // Saltea "paquetes de", "botella de", etc.
   if (rest.isNotEmpty && _containers.contains(_fold(rest.first))) {
     rest = rest.sublist(1);
+    // "un kilo y medio de harina"
+    if (hasQuantity && !halfAdded && _startsWithAndHalf(rest)) {
+      quantity += 0.5;
+      halfAdded = true;
+      rest = rest.sublist(2);
+    }
     if (rest.isNotEmpty && _isDe(rest.first)) {
       rest = rest.sublist(1);
     }

@@ -15,6 +15,11 @@ void main() {
     'agregar 1,5 de arroz': (CommandAction.add, 1.5, 'Arroz'),
     'sacar 2 de leche': (CommandAction.remove, 2, 'Leche'),
     'agregar medio de queso': (CommandAction.add, 0.5, 'Queso'),
+    // "y medio" / "y media".
+    'agregar dos y medio kilos de harina': (CommandAction.add, 2.5, 'Harina'),
+    'agregar un kilo y medio de harina': (CommandAction.add, 1.5, 'Harina'),
+    'sacar 1 y media botella de aceite': (CommandAction.remove, 1.5, 'Aceite'),
+    'agregar 2 y medio de arroz': (CommandAction.add, 2.5, 'Arroz'),
   };
 
   cases.forEach((phrase, expected) {
