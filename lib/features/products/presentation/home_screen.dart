@@ -10,10 +10,13 @@ import '../../../core/utils/format.dart';
 import '../../categories/presentation/place_name_dialog.dart';
 import '../../command/voice_input.dart';
 import '../../movements/data/inventory_repository.dart';
+import '../domain/low_stock.dart';
+import 'min_stock_dialog.dart';
 
 /// Valores especiales para la hoja de elegir lugar y para el filtro.
 const _none = '__none__'; // "Sin lugar"
 const _new = '__new__'; // "Nuevo lugar…"
+const _low = '__low__'; // "Por reponer"
 
 /// Mensaje de la última acción, que se muestra sobre la barra de texto.
 class _Feedback {
@@ -38,7 +41,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Timer? _timer;
   bool _listening = false;
 
-  /// Filtro activo: null = todos, [_none] = sin lugar, o el id de un lugar.
+  /// Filtro activo: null = todos, [_none] = sin lugar, [_low] = por reponer,
+  /// o el id de un lugar.
   String? _filter;
 
   @override
@@ -154,7 +158,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
   }
 
-  /// Hoja con las acciones de un producto: lugar, renombrar, borrar.
+  /// Hoja con las acciones de un producto: lugar, mínimo, renombrar, borrar.
   Future<void> _showProductActions(Product product) async {
     final action = await showModalBottomSheet<String>(
       context: context,
@@ -175,6 +179,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               onTap: () => Navigator.pop(ctx, 'place'),
             ),
             ListTile(
+              leading: const Icon(Icons.notifications_active_outlined),
+              title: const Text('Stock mínimo'),
+              subtitle: product.minStock == null
+                  ? null
+                  : Text('Actual: ${formatQuantity(product.minStock!)}'),
+              onTap: () => Navigator.pop(ctx, 'min'),
+            ),
+            ListTile(
               leading: const Icon(Icons.edit_outlined),
               title: const Text('Renombrar'),
               onTap: () => Navigator.pop(ctx, 'rename'),
@@ -193,10 +205,35 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     switch (action) {
       case 'place':
         await _pickPlace(product);
+      case 'min':
+        await _setMinStock(product);
       case 'rename':
         await _renameProduct(product);
       case 'delete':
         await _deleteProduct(product);
+    }
+  }
+
+  Future<void> _setMinStock(Product product) async {
+    final repo = ref.read(inventoryRepositoryProvider);
+    final result = await showDialog<MinStockResult>(
+      context: context,
+      builder: (_) => MinStockDialog(
+        productName: product.name,
+        initial: product.minStock,
+      ),
+    );
+    if (result == null || !mounted) return;
+    try {
+      await repo.setMinStock(product.id, result.value);
+      final value = result.value;
+      _setFeedback(_Feedback(
+        value == null
+            ? 'Mínimo quitado: ${product.name}'
+            : 'Mínimo de ${product.name}: ${formatQuantity(value)}',
+      ));
+    } on Exception catch (e) {
+      _setFeedback(_Feedback(e.toString(), isError: true));
     }
   }
 
@@ -323,13 +360,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   List<Product> _applyFilter(List<Product> items, String? filter) {
     if (filter == null) return items;
+    if (filter == _low) return items.where(isLowStock).toList();
     if (filter == _none) {
       return items.where((p) => p.categoryId == null).toList();
     }
     return items.where((p) => p.categoryId == filter).toList();
   }
 
-  Widget _buildFilters(List<Category> categories, String? active) {
+  /// Fila de chips. [lowCount] null = no hay productos con mínimo, sin chip.
+  Widget _buildFilters(
+      List<Category> categories,
+      String? active,
+      int? lowCount,
+      ) {
     Widget chip(String label, bool selected, VoidCallback onTap) => Padding(
       padding: const EdgeInsets.only(right: 8),
       child: ChoiceChip(
@@ -346,17 +389,44 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         children: [
           chip('Todos', active == null, () => setState(() => _filter = null)),
+          if (lowCount != null)
+            chip('Por reponer ($lowCount)', active == _low,
+                    () => setState(() => _filter = _low)),
           for (final c in categories)
             chip(c.name, active == c.id, () => setState(() => _filter = c.id)),
-          chip('Sin lugar', active == _none,
-                  () => setState(() => _filter = _none)),
+          if (categories.isNotEmpty)
+            chip('Sin lugar', active == _none,
+                    () => setState(() => _filter = _none)),
         ],
       ),
     );
   }
 
-  /// Los botones − [stock] + de cada fila.
-  Widget _buildStockControls(BuildContext context, Product p) {
+  /// Debajo del nombre: el lugar y, si corresponde, el aviso "Por reponer".
+  Widget? _buildSubtitle(
+      BuildContext context,
+      String? place,
+      Product p,
+      bool low,
+      ) {
+    if (place == null && !low) return null;
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (place != null) Text(place),
+        if (low)
+          Text(
+            'Por reponer · mínimo ${formatQuantity(p.minStock!)}',
+            style: TextStyle(color: scheme.error),
+          ),
+      ],
+    );
+  }
+
+  /// Los botones − [stock] + de cada fila (el stock va en rojo si es bajo).
+  Widget _buildStockControls(BuildContext context, Product p, bool low) {
+    final scheme = Theme.of(context).colorScheme;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -372,7 +442,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           alignment: Alignment.center,
           child: Text(
             formatQuantity(p.stock),
-            style: Theme.of(context).textTheme.titleLarge,
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              color: low ? scheme.error : null,
+            ),
           ),
         ),
         IconButton(
@@ -410,11 +482,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget build(BuildContext context) {
     final products = ref.watch(productsProvider);
     final categories = ref.watch(categoriesProvider).value ?? const <Category>[];
+    final allProducts = products.value ?? const <Product>[];
     final feedback = _feedback;
 
-    // Si el lugar filtrado ya no existe, se vuelve a "Todos".
+    final hasMin = allProducts.any((p) => p.minStock != null);
+    final lowCount = allProducts.where(isLowStock).length;
+
+    // Si el filtro elegido ya no corresponde, se vuelve a "Todos".
     final active = (_filter == null ||
-        _filter == _none ||
+        (_filter == _none && categories.isNotEmpty) ||
+        (_filter == _low && hasMin) ||
         categories.any((c) => c.id == _filter))
         ? _filter
         : null;
@@ -443,7 +520,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ),
       body: Column(
         children: [
-          if (categories.isNotEmpty) _buildFilters(categories, active),
+          if (categories.isNotEmpty || hasMin)
+            _buildFilters(categories, active, hasMin ? lowCount : null),
           Expanded(
             child: products.when(
               data: (all) {
@@ -457,8 +535,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 }
                 final items = _applyFilter(all, active);
                 if (items.isEmpty) {
-                  return const Center(
-                    child: Text('No hay productos en este lugar.'),
+                  return Center(
+                    child: Text(
+                      active == _low
+                          ? 'No hay productos por reponer.'
+                          : 'No hay productos en este lugar.',
+                    ),
                   );
                 }
                 return ListView.separated(
@@ -467,11 +549,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   itemBuilder: (context, i) {
                     final p = items[i];
                     final place = placeNames[p.categoryId];
+                    final low = isLowStock(p);
                     return ListTile(
                       title: Text(p.name),
-                      subtitle: place == null ? null : Text(place),
+                      subtitle: _buildSubtitle(context, place, p, low),
                       onTap: () => _showProductActions(p),
-                      trailing: _buildStockControls(context, p),
+                      trailing: _buildStockControls(context, p, low),
                     );
                   },
                 );

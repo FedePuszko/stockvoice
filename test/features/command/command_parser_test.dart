@@ -11,6 +11,10 @@ void main() {
     'agrega 2,5 kilos de harina.': (CommandAction.add, 2.5, 'Harina'),
     'Usé una lata de atún': (CommandAction.remove, 1, 'Atún'),
     'agregar leche': (CommandAction.add, 1, 'Leche'),
+    // Un "de" suelto después de la cantidad no es parte del nombre.
+    'agregar 1,5 de arroz': (CommandAction.add, 1.5, 'Arroz'),
+    'sacar 2 de leche': (CommandAction.remove, 2, 'Leche'),
+    'agregar medio de queso': (CommandAction.add, 0.5, 'Queso'),
   };
 
   cases.forEach((phrase, expected) {
@@ -38,6 +42,16 @@ void main() {
       );
       expect(c.productName, 'Fideos');
       expect(c.quantity, 2);
+      expect(c.placeName, 'Despensa');
+    });
+
+    test('un "de" suelto y un lugar juntos', () {
+      final c = parseCommand(
+        'agregar 3 de fideos a la despensa',
+        knownPlaces: places,
+      );
+      expect(c.productName, 'Fideos');
+      expect(c.quantity, 3);
       expect(c.placeName, 'Despensa');
     });
 

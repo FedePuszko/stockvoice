@@ -236,6 +236,18 @@ class InventoryRepository {
     });
   }
 
+  /// Define el stock mínimo de un producto. Con [minStock] null lo quita.
+  Future<void> setMinStock(String productId, double? minStock) async {
+    if (minStock != null && minStock < 0) {
+      throw ArgumentError.value(minStock, 'minStock', 'no puede ser negativo');
+    }
+    await (_db.update(_db.products)..where((p) => p.id.equals(productId)))
+        .write(ProductsCompanion(
+      minStock: Value(minStock),
+      updatedAt: Value(DateTime.now()),
+    ));
+  }
+
   /// Borra un producto (lo oculta; su historial se conserva). Si tenía stock,
   /// deja un ajuste a 0 en el historial para que las cuentas cierren.
   Future<void> deleteProduct(String productId) {

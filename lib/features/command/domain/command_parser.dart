@@ -65,6 +65,11 @@ double? _parseQuantity(String folded) {
   return _numberWords[folded];
 }
 
+bool _isDe(String token) {
+  final folded = _fold(token);
+  return folded == 'de' || folded == 'del';
+}
+
 /// Cuántas palabras ocupa la preposición de lugar que empieza en [i]:
 /// "a la" / "en el" / "de las" (2), "al" / "del" / "en" (1), o 0 si no hay.
 int _placeMarkerLength(List<String> tokens, int i) {
@@ -120,9 +125,14 @@ ParsedCommand parseCommand(
   // Saltea "paquetes de", "botella de", etc.
   if (rest.isNotEmpty && _containers.contains(_fold(rest.first))) {
     rest = rest.sublist(1);
-    if (rest.isNotEmpty && (_fold(rest.first) == 'de' || _fold(rest.first) == 'del')) {
+    if (rest.isNotEmpty && _isDe(rest.first)) {
       rest = rest.sublist(1);
     }
+  }
+
+  // Saltea un "de" suelto después de la cantidad: "agregar 1,5 de arroz".
+  if (rest.isNotEmpty && _isDe(rest.first)) {
+    rest = rest.sublist(1);
   }
 
   if (rest.isEmpty) throw CommandParseException('Falta el nombre del producto');
