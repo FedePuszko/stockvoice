@@ -11,6 +11,7 @@ import '../../categories/presentation/place_name_dialog.dart';
 import '../../command/voice_input.dart';
 import '../../movements/data/inventory_repository.dart';
 import '../domain/low_stock.dart';
+import '../domain/product_search.dart';
 import 'min_stock_dialog.dart';
 
 /// Valores especiales para la hoja de elegir lugar y para el filtro.
@@ -45,12 +46,58 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   /// o el id de un lugar.
   String? _filter;
 
+  /// Buscador de productos (se abre con la lupa de la barra superior).
+  final _searchController = TextEditingController();
+  bool _searching = false;
+  String _query = '';
+
   @override
   void dispose() {
     _timer?.cancel();
     unawaited(_voice.stop());
     _controller.dispose();
+    _searchController.dispose();
     super.dispose();
+  }
+
+  void _openSearch() => setState(() => _searching = true);
+
+  void _closeSearch() {
+    _searchController.clear();
+    setState(() {
+      _searching = false;
+      _query = '';
+    });
+  }
+
+  /// Campo de búsqueda que reemplaza al título en la barra superior.
+  Widget _buildSearchField(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = theme.appBarTheme.foregroundColor ??
+        theme.colorScheme.onSurface;
+    return TextField(
+      controller: _searchController,
+      autofocus: true,
+      cursorColor: color,
+      style: TextStyle(color: color, fontSize: 18),
+      textInputAction: TextInputAction.search,
+      onChanged: (v) => setState(() => _query = v),
+      decoration: InputDecoration(
+        hintText: 'Buscar producto',
+        hintStyle: TextStyle(color: color.withValues(alpha: 0.7)),
+        border: InputBorder.none,
+        suffixIcon: _query.isEmpty
+            ? null
+            : IconButton(
+                icon: Icon(Icons.clear, color: color),
+                tooltip: 'Borrar texto',
+                onPressed: () {
+                  _searchController.clear();
+                  setState(() => _query = '');
+                },
+              ),
+      ),
+    );
   }
 
   void _setFeedback(_Feedback? feedback) {
@@ -419,7 +466,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       );
     }
 
-    final items = _applyFilter(all, active);
+    final byPlace = _applyFilter(all, active);
+    final items =
+        byPlace.where((p) => matchesQuery(p.name, _query)).toList();
+    if (items.isEmpty && _query.trim().isNotEmpty) {
+      return _EmptyState(
+        icon: Icons.search_off,
+        title: 'Sin resultados',
+        subtitle: 'No hay productos que coincidan con "${_query.trim()}".',
+      );
+    }
     if (items.isEmpty) {
       return active == _low
           ? const _EmptyState(
@@ -573,24 +629,39 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('StockVoice'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.place_outlined),
-            tooltip: 'Lugares',
-            onPressed: () => context.push('/places'),
-          ),
-          IconButton(
-            icon: const Icon(Icons.history),
-            tooltip: 'Historial',
-            onPressed: () => context.push('/history'),
-          ),
-          IconButton(
-            icon: const Icon(Icons.backup_outlined),
-            tooltip: 'Respaldo',
-            onPressed: () => context.push('/backup'),
-          ),
-        ],
+        title: _searching
+            ? _buildSearchField(context)
+            : const Text('StockVoice'),
+        actions: _searching
+            ? [
+                IconButton(
+                  icon: const Icon(Icons.close),
+                  tooltip: 'Cerrar búsqueda',
+                  onPressed: _closeSearch,
+                ),
+              ]
+            : [
+                IconButton(
+                  icon: const Icon(Icons.search),
+                  tooltip: 'Buscar',
+                  onPressed: _openSearch,
+                ),
+                IconButton(
+                  icon: const Icon(Icons.place_outlined),
+                  tooltip: 'Lugares',
+                  onPressed: () => context.push('/places'),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.history),
+                  tooltip: 'Historial',
+                  onPressed: () => context.push('/history'),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.backup_outlined),
+                  tooltip: 'Respaldo',
+                  onPressed: () => context.push('/backup'),
+                ),
+              ],
       ),
       body: Column(
         children: [
