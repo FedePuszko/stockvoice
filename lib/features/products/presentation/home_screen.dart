@@ -9,6 +9,7 @@ import '../../../core/database/app_database.dart';
 import '../../../core/utils/format.dart';
 import '../../categories/presentation/place_name_dialog.dart';
 import '../../command/voice_input.dart';
+import '../../movements/data/inventory_repository.dart';
 
 /// Valores especiales para la hoja de elegir lugar y para el filtro.
 const _none = '__none__'; // "Sin lugar"
@@ -72,6 +73,26 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         r.productCreated
             ? 'Creado: ${r.productName} (${formatQuantity(r.stockAfter)})'
             : '${r.productName}: ${formatQuantity(r.stockAfter)}',
+        undoMovementId: r.movementId,
+      ));
+    } on Exception catch (e) {
+      _setFeedback(_Feedback(e.toString(), isError: true));
+    }
+  }
+
+  /// Botones + y −: suma o resta 1 (o lo que quede, si hay menos de 1).
+  Future<void> _quickMove(Product product, MovementType type) async {
+    final quantity =
+    (type == MovementType.remove && product.stock < 1) ? product.stock : 1.0;
+    if (quantity <= 0) return;
+    try {
+      final r = await ref.read(inventoryRepositoryProvider).applyMovement(
+        name: product.name,
+        quantity: quantity,
+        type: type,
+      );
+      _setFeedback(_Feedback(
+        '${r.productName}: ${formatQuantity(r.stockAfter)}',
         undoMovementId: r.movementId,
       ));
     } on Exception catch (e) {
@@ -334,6 +355,36 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
+  /// Los botones − [stock] + de cada fila.
+  Widget _buildStockControls(BuildContext context, Product p) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          visualDensity: VisualDensity.compact,
+          icon: const Icon(Icons.remove_circle_outline),
+          tooltip: 'Sacar 1',
+          onPressed:
+          p.stock > 0 ? () => _quickMove(p, MovementType.remove) : null,
+        ),
+        Container(
+          constraints: const BoxConstraints(minWidth: 32),
+          alignment: Alignment.center,
+          child: Text(
+            formatQuantity(p.stock),
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+        ),
+        IconButton(
+          visualDensity: VisualDensity.compact,
+          icon: const Icon(Icons.add_circle_outline),
+          tooltip: 'Agregar 1',
+          onPressed: () => _quickMove(p, MovementType.add),
+        ),
+      ],
+    );
+  }
+
   Widget _buildFeedback(BuildContext context, _Feedback f) {
     final scheme = Theme.of(context).colorScheme;
     final textColor =
@@ -420,10 +471,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       title: Text(p.name),
                       subtitle: place == null ? null : Text(place),
                       onTap: () => _showProductActions(p),
-                      trailing: Text(
-                        formatQuantity(p.stock),
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
+                      trailing: _buildStockControls(context, p),
                     );
                   },
                 );
