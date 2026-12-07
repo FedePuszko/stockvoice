@@ -114,60 +114,131 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final titleStyle = Theme.of(context).textTheme.titleMedium;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Respaldo')),
+      appBar: AppBar(
+        title: const Text('Respaldo'),
+        bottom: _busy
+            ? const PreferredSize(
+                preferredSize: Size.fromHeight(4),
+                child: LinearProgressIndicator(),
+              )
+            : null,
+      ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(12),
         children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Exportar respaldo', style: titleStyle),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Genera un archivo con todo tu inventario y el historial. '
-                        'Podés guardarlo en Google Drive, enviártelo por email o '
-                        'dejarlo en tu teléfono.',
-                  ),
-                  const SizedBox(height: 12),
-                  FilledButton.icon(
-                    onPressed: _busy ? null : _export,
-                    icon: const Icon(Icons.upload_file),
-                    label: const Text('Exportar'),
-                  ),
-                ],
-              ),
+          _BackupCard(
+            icon: Icons.upload_file,
+            title: 'Exportar respaldo',
+            text: 'Genera un archivo con todo tu inventario, los lugares y '
+                'el historial. Podés guardarlo en Google Drive, enviártelo '
+                'por email o dejarlo en tu teléfono.',
+            action: FilledButton.icon(
+              onPressed: _busy ? null : _export,
+              icon: const Icon(Icons.upload_file),
+              label: const Text('Exportar'),
             ),
           ),
-          const SizedBox(height: 12),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Importar respaldo', style: titleStyle),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Elegí un archivo de respaldo para restaurarlo. Reemplaza '
-                        'todo lo que hay hoy en la app por el contenido del '
-                        'archivo.',
-                  ),
-                  const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    onPressed: _busy ? null : _import,
-                    icon: const Icon(Icons.download),
-                    label: const Text('Importar'),
-                  ),
-                ],
-              ),
+          const SizedBox(height: 8),
+          _BackupCard(
+            icon: Icons.download,
+            title: 'Importar respaldo',
+            text: 'Elegí un archivo de respaldo para restaurarlo.',
+            note: 'Reemplaza todo lo que hay hoy en la app por el contenido '
+                'del archivo.',
+            action: OutlinedButton.icon(
+              onPressed: _busy ? null : _import,
+              icon: const Icon(Icons.download),
+              label: const Text('Importar'),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Text(
+              'Antes de cambiar de teléfono o de instalar una versión nueva, '
+              'exportá un respaldo.',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: scheme.onSurfaceVariant),
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Tarjeta de una acción de respaldo: ícono, título, texto, aviso y botón.
+class _BackupCard extends StatelessWidget {
+  const _BackupCard({
+    required this.icon,
+    required this.title,
+    required this.text,
+    required this.action,
+    this.note,
+  });
+
+  final IconData icon;
+  final String title;
+  final String text;
+  final String? note;
+  final Widget action;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                CircleAvatar(
+                  backgroundColor: scheme.secondaryContainer,
+                  foregroundColor: scheme.onSecondaryContainer,
+                  child: Icon(icon),
+                ),
+                const SizedBox(width: 12),
+                Expanded(child: Text(title, style: theme.textTheme.titleMedium)),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(text, style: theme.textTheme.bodyMedium),
+            if (note != null) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: scheme.errorContainer,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.warning_amber_rounded,
+                        size: 20, color: scheme.onErrorContainer),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        note!,
+                        style: theme.textTheme.bodySmall
+                            ?.copyWith(color: scheme.onErrorContainer),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            const SizedBox(height: 16),
+            SizedBox(width: double.infinity, child: action),
+          ],
+        ),
       ),
     );
   }

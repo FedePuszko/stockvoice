@@ -25,8 +25,9 @@ Inventario personal por voz y texto, pensado para uso doméstico. Registrar un m
 
 ## Diseño
 
-- **Tema claro y oscuro** (Material 3, color base verde azulado), que sigue la configuración del teléfono.
+- **Tema claro y oscuro** (Material 3, color base verde azulado), que sigue la configuración del teléfono. El modo claro tiene barra superior de color, fondo con tinte y tarjetas con relieve; el oscuro usa los colores del esquema.
 - **Pantalla principal rediseñada:** cada producto es una tarjeta con etiquetas de lugar y de "Por reponer · mín. X", el stock en grande entre los botones − y +, y el conteo de productos sobre la lista. Los estados vacíos tienen ícono y mensaje ("Inventario vacío", "Todo en orden", "Sin productos").
+- **Pantallas de Lugares, Historial y Respaldo** con el mismo estilo: tarjetas con íconos, historial agrupado por día ("Hoy", "Ayer") con color según entrada o salida, y respaldo con avisos claros y barra de progreso.
 - **Barra de entrada:** campo de texto redondeado, y el micrófono se pone rojo mientras escucha. El aviso de "Deshacer" aparece sobre la barra.
 - **Nombre e ícono:** la app se llama **StockVoice** en el cajón de apps, con un ícono propio: una despensa con estantes y un micrófono con ondas de sonido. El ícono se genera con `flutter_launcher_icons` a partir de las imágenes de `assets/icon/`.
 
@@ -94,7 +95,7 @@ Para usar la voz en Android, la app pide permiso de micrófono la primera vez.
 - [x] Fase 4: stock mínimo y alertas de stock bajo
 - [x] Decimales: formato con coma, redondeo y "y medio"
 - [x] Mejora visual: tema claro y oscuro, pantalla principal, ícono y nombre
-- [ ] Mejora visual: pantallas de Lugares, Historial y Respaldo
+- [x] Mejora visual: pantallas de Lugares, Historial y Respaldo
 - [ ] Versión release firmada para uso diario
 - [ ] Fase 4: búsqueda de productos
 - [ ] Fase 5: dashboard y estadísticas

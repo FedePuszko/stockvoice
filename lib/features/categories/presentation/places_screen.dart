@@ -102,6 +102,8 @@ class PlacesScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final categories = ref.watch(categoriesProvider);
     final products = ref.watch(productsProvider).value ?? const <Product>[];
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
 
     final counts = <String, int>{};
     for (final p in products) {
@@ -119,29 +121,89 @@ class PlacesScreen extends ConsumerWidget {
       body: categories.when(
         data: (items) {
           if (items.isEmpty) {
-            return const Center(
-              child: Text(
-                'Todavía no hay lugares.\n'
-                    'Creá uno con el botón "Nuevo lugar".',
-                textAlign: TextAlign.center,
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(32),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.place_outlined, size: 64, color: scheme.outline),
+                    const SizedBox(height: 16),
+                    Text('Todavía no hay lugares',
+                        style: theme.textTheme.titleMedium),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Creá uno con el botón "Nuevo lugar": despensa, '
+                      'cocina, baño…',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyMedium
+                          ?.copyWith(color: scheme.onSurfaceVariant),
+                    ),
+                  ],
+                ),
               ),
             );
           }
-          return ListView.separated(
-            padding: const EdgeInsets.only(bottom: 88),
-            itemCount: items.length,
-            separatorBuilder: (_, _) => const Divider(height: 1),
+          return ListView.builder(
+            padding: const EdgeInsets.only(bottom: 96),
+            itemCount: items.length + 1,
             itemBuilder: (context, i) {
-              final place = items[i];
+              if (i == 0) {
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                  child: Text(
+                    'Tocá un lugar para renombrarlo',
+                    style: theme.textTheme.labelLarge
+                        ?.copyWith(color: scheme.onSurfaceVariant),
+                  ),
+                );
+              }
+              final place = items[i - 1];
               final count = counts[place.id] ?? 0;
-              return ListTile(
-                title: Text(place.name),
-                subtitle: Text(_countLabel(count)),
-                onTap: () => _rename(context, ref, place),
-                trailing: IconButton(
-                  icon: const Icon(Icons.delete_outline),
-                  tooltip: 'Borrar',
-                  onPressed: () => _delete(context, ref, place, count),
+              return Card(
+                margin:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () => _rename(context, ref, place),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+                    child: Row(
+                      children: [
+                        CircleAvatar(
+                          backgroundColor: scheme.secondaryContainer,
+                          foregroundColor: scheme.onSecondaryContainer,
+                          child: const Icon(Icons.place_outlined),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                place.name,
+                                style: theme.textTheme.titleMedium,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                _countLabel(count),
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.delete_outline),
+                          tooltip: 'Borrar',
+                          onPressed: () => _delete(context, ref, place, count),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               );
             },
