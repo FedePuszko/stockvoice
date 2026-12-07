@@ -18,6 +18,7 @@ Inventario personal por voz y texto, pensado para uso doméstico. Registrar un m
 - **Stock mínimo y alertas:** cada producto puede tener un mínimo. Cuando el stock llega a ese valor o baja de él, el producto se marca en rojo con "Por reponer", y un chip "Por reponer (n)" filtra solo esos productos.
 - **Gestión de productos:** al tocar un producto se puede cambiar su lugar, definir su stock mínimo, renombrarlo o borrarlo. Borrar conserva el historial, y agregar el mismo nombre después lo reactiva desde cero.
 - **Búsqueda de productos:** la lupa de la barra superior abre un buscador que filtra la lista mientras escribís. Ignora mayúsculas, tildes y plural simple ("cafe" encuentra "Café", "fideos" encuentra "Fideo"), acepta partes de la palabra ("ace" encuentra "Aceite") y, con varias palabras, pide todas en cualquier orden. Funciona junto con los chips de lugar y muestra "Sin resultados" cuando no hay coincidencias.
+- **Resumen (dashboard):** pantalla con el estado del inventario: total de productos, cuántos están por reponer y cuántos sin stock, y los movimientos del período (con entradas y salidas), que se elige con un selector de 7, 30 o 90 días. Abajo muestra el stock por lugar, con una barra proporcional y el aviso de productos por reponer. Los datos del inventario son siempre los actuales; solo los movimientos dependen del período, y los anteriores no se borran.
 - **Botones + y −** en cada producto para sumar o restar de a uno sin escribir ni hablar.
 - Botón **Deshacer** tras cada movimiento: agrega un movimiento de corrección, sin borrar nada del historial.
 - Pantalla de **historial** con fecha, tipo, cantidad con signo y la frase original.
@@ -61,11 +62,12 @@ lib/
     command/            intérprete de frases, servicio de comandos y voz
     movements/          inventario, deshacer e historial
     products/           pantalla principal (lista, filtros, búsqueda, + y −), regla de stock bajo y regla de búsqueda
+    dashboard/          pantalla de resumen y cálculo de estadísticas
     categories/         lugares: repositorio y pantalla de administración
     backup/             exportar e importar respaldo
 assets/icon/            imágenes del ícono de la app (ícono, primer plano y fondo)
 test/                   pruebas del normalizador, formato, intérprete, comandos,
-                        inventario, productos, búsqueda, lugares, historial y respaldo
+                        inventario, productos, búsqueda, resumen, lugares, historial y respaldo
 ```
 
 ## Cómo ejecutarlo
@@ -116,7 +118,7 @@ Guardar una copia del `.jks` y de su contraseña en un lugar seguro: sin ella no
 - [x] Mejora visual: pantallas de Lugares, Historial y Respaldo
 - [x] Versión release firmada para uso diario
 - [x] Fase 4: búsqueda de productos
-- [ ] Fase 5: dashboard y estadísticas
+- [x] Fase 5: dashboard con resumen general y stock por lugar
 - [ ] iOS
 
 ## Fuera del MVP

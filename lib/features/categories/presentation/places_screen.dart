@@ -145,7 +145,9 @@ class PlacesScreen extends ConsumerWidget {
             );
           }
           return ListView.builder(
-            padding: const EdgeInsets.only(bottom: 96),
+            padding: EdgeInsets.only(
+              bottom: 96 + MediaQuery.of(context).viewPadding.bottom,
+            ),
             itemCount: items.length + 1,
             itemBuilder: (context, i) {
               if (i == 0) {

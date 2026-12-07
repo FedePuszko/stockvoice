@@ -47,3 +47,11 @@ final categoriesProvider = StreamProvider<List<Category>>(
 final movementsProvider = StreamProvider<List<MovementEntry>>(
       (ref) => ref.watch(historyRepositoryProvider).watchMovements(),
 );
+
+/// Movimientos de los últimos [days] días (para el dashboard).
+final periodMovementsProvider =
+    StreamProvider.family<List<MovementEntry>, int>(
+  (ref, days) => ref.watch(historyRepositoryProvider).watchMovements(
+        since: DateTime.now().subtract(Duration(days: days)),
+      ),
+);

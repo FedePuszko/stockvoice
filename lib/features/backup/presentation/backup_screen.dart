@@ -127,7 +127,12 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
             : null,
       ),
       body: ListView(
-        padding: const EdgeInsets.all(12),
+        padding: EdgeInsets.fromLTRB(
+          12,
+          12,
+          12,
+          12 + MediaQuery.of(context).viewPadding.bottom,
+        ),
         children: [
           _BackupCard(
             icon: Icons.upload_file,

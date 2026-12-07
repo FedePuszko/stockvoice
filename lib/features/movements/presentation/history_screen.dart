@@ -31,7 +31,9 @@ class HistoryScreen extends ConsumerWidget {
           }
 
           return ListView.builder(
-            padding: const EdgeInsets.only(bottom: 16),
+            padding: EdgeInsets.only(
+              bottom: 16 + MediaQuery.of(context).viewPadding.bottom,
+            ),
             itemCount: rows.length,
             itemBuilder: (context, i) {
               final row = rows[i];

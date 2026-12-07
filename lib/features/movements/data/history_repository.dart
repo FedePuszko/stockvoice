@@ -17,18 +17,27 @@ class HistoryRepository {
   final AppDatabase _db;
 
   /// Movimientos del más reciente al más antiguo, actualizados en vivo.
-  Stream<List<MovementEntry>> watchMovements({int limit = 200}) {
+  ///
+  /// Sin [since] devuelve los últimos [limit]. Con [since] devuelve todos los
+  /// movimientos desde esa fecha, sin límite (lo usa el dashboard).
+  Stream<List<MovementEntry>> watchMovements({
+    int limit = 200,
+    DateTime? since,
+  }) {
     final query = _db.select(_db.movements).join([
       innerJoin(
         _db.products,
         _db.products.id.equalsExp(_db.movements.productId),
       ),
-    ])
-      ..orderBy([
-        OrderingTerm.desc(_db.movements.createdAt),
-        OrderingTerm.desc(_db.movements.rowId),
-      ])
-      ..limit(limit);
+    ]);
+    if (since != null) {
+      query.where(_db.movements.createdAt.isBiggerOrEqualValue(since));
+    }
+    query.orderBy([
+      OrderingTerm.desc(_db.movements.createdAt),
+      OrderingTerm.desc(_db.movements.rowId),
+    ]);
+    if (since == null) query.limit(limit);
 
     return query.watch().map(
           (rows) => rows

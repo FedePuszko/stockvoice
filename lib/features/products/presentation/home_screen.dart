@@ -647,6 +647,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   onPressed: _openSearch,
                 ),
                 IconButton(
+                  icon: const Icon(Icons.insights_outlined),
+                  tooltip: 'Resumen',
+                  onPressed: () => context.push('/dashboard'),
+                ),
+                IconButton(
                   icon: const Icon(Icons.place_outlined),
                   tooltip: 'Lugares',
                   onPressed: () => context.push('/places'),
