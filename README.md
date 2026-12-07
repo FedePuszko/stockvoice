@@ -2,7 +2,7 @@
 
 Inventario personal por voz y texto, pensado para uso doméstico. Registrar un movimiento en menos de 5 segundos: "Agregar 2 paquetes de fideos", "Sacar una botella de aceite".
 
-**Estado:** MVP en desarrollo. Por ahora solo Android, con el código listo para iOS.
+**Estado:** MVP terminado y en uso diario. Por ahora solo Android, con el código listo para iOS.
 
 ## Qué hace hoy
 
@@ -84,6 +84,23 @@ dart run flutter_launcher_icons
 
 Para usar la voz en Android, la app pide permiso de micrófono la primera vez.
 
+## Versión release firmada (Android)
+
+La versión de uso diario se firma con una clave propia, que **no está en el repositorio**.
+
+1. Crear la clave una sola vez, fuera del proyecto (por ejemplo en `C:\dev\stockvoice-keys`):
+   ```
+   keytool -genkey -v -keystore C:\dev\stockvoice-keys\upload-keystore.jks -storetype JKS -keyalg RSA -keysize 2048 -validity 10000 -alias stockvoice
+   ```
+2. Crear `android/key.properties` (ignorado por Git) con `storePassword`, `keyPassword`, `keyAlias=stockvoice` y `storeFile` apuntando al `.jks`.
+3. Compilar e instalar:
+   ```
+   flutter build apk --release
+   flutter install --release -d <id-del-dispositivo>
+   ```
+
+Guardar una copia del `.jks` y de su contraseña en un lugar seguro: sin ella no se puede actualizar la app instalada sin desinstalarla. Al pasar de la versión de prueba a la release hay que desinstalar la app (las firmas son distintas), así que conviene **exportar un respaldo antes** y restaurarlo después.
+
 ## Roadmap
 
 - [x] Fase 1: productos en SQLite, alta automática, lista de inventario
@@ -96,7 +113,7 @@ Para usar la voz en Android, la app pide permiso de micrófono la primera vez.
 - [x] Decimales: formato con coma, redondeo y "y medio"
 - [x] Mejora visual: tema claro y oscuro, pantalla principal, ícono y nombre
 - [x] Mejora visual: pantallas de Lugares, Historial y Respaldo
-- [ ] Versión release firmada para uso diario
+- [x] Versión release firmada para uso diario
 - [ ] Fase 4: búsqueda de productos
 - [ ] Fase 5: dashboard y estadísticas
 - [ ] iOS
