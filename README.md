@@ -4,6 +4,19 @@ Inventario personal por voz y texto, pensado para uso doméstico. Registrar un m
 
 **Estado:** MVP terminado y en uso diario. Por ahora solo Android, con el código listo para iOS.
 
+## Pantallas
+
+<p align="center">
+  <img src="docs/screenshots/stockvoice-pantallas.png" alt="Pantallas de StockVoice: principal, resumen, lugares e historial" width="100%">
+</p>
+
+| Principal | Resumen | Lugares | Historial |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/01-principal.png" width="200"> | <img src="docs/screenshots/02-resumen.png" width="200"> | <img src="docs/screenshots/03-lugares.png" width="200"> | <img src="docs/screenshots/04-historial.png" width="200"> |
+| Lista con filtros, búsqueda, botones + y − y barra de texto o voz | Estado del inventario y stock por lugar | Administración de lugares | Movimientos agrupados por día |
+
+*Imágenes ilustrativas en modo oscuro, con datos de ejemplo.*
+
 ## Qué hace hoy
 
 - Interpreta comandos en español, escritos o dictados por voz: agregar o sacar stock.
@@ -66,6 +79,7 @@ lib/
     categories/         lugares: repositorio y pantalla de administración
     backup/             exportar e importar respaldo
 assets/icon/            imágenes del ícono de la app (ícono, primer plano y fondo)
+docs/screenshots/       imágenes de las pantallas para este README
 test/                   pruebas del normalizador, formato, intérprete, comandos,
                         inventario, productos, búsqueda, resumen, lugares, historial y respaldo
 ```
